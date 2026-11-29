@@ -7,11 +7,13 @@ Suppression:
   * inline  - `# scanner:ignore` or `# scanner:ignore=rule1,rule2` on the offending line
   * paths   - glob patterns in `<root>/.secretignore`
 Modes: scan a whole tree, or only the lines a git diff adds (pre-commit style).
+Output: text or `--format json`. evaluate.py scores the detectors on a corpus.
 Findings are always printed *redacted* so the scanner itself never re-leaks a secret.
 Exit status: 0 clean, 1 findings, 2 usage or git error.
 """
 import argparse
 import fnmatch
+import json
 import math
 import os
 import re
@@ -28,11 +30,17 @@ Finding = namedtuple("Finding", "path line rule redacted rel_path fingerprint")
 RULES = [
     ("aws-access-key-id", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("github-token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
-    ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
+    ("private-key-block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY-----")),
     ("slack-token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")),
 ]
-ASSIGN = re.compile(r"""(?i)(secret|token|passw(?:or)?d|api[_-]?key|auth)\w*\s*[:=]\s*['"]([^'"\s]{16,})['"]""")
+# The name may be a quoted key or subscript ('x': ..., ["x"] = ...), and the
+# operator may be `=`, `:`, `:=` or `=>`. The value must be quoted.
+ASSIGN = re.compile(r"""(?i)(secret|token|passw(?:or)?d|api[_-]?key|auth)\w*(?:['"]\]?)?\s*(?::=|=>|[:=])\s*['"]([^'"\s]{16,})['"]""")
+# A value that is *entirely* a variable or template reference holds no secret.
+# Anything outside the wrapper, or a default such as ${X:-value}, is still
+# reported. <...> may hold only letters, "_" and "-" (wordy placeholders).
+REFERENCE = re.compile(r"\$\{[A-Za-z_]\w*\}|\{\{[\w.-]+\}\}|<[A-Za-z_-]+>")
 
 # Dictionary-word placeholders score high on entropy but are not real secrets.
 PLACEHOLDER = re.compile(r"(?i)password|example|changeme|placeholder|your[_-]?(key|token)|1234567890")
@@ -97,7 +105,8 @@ def _match_line(line, entropy_threshold=3.5):
         return
     for m in ASSIGN.finditer(line):
         val = m.group(2)
-        if shannon(val) >= entropy_threshold and not PLACEHOLDER.search(val):
+        if (shannon(val) >= entropy_threshold and not PLACEHOLDER.search(val)
+                and not REFERENCE.fullmatch(val)):
             yield "high-entropy-assignment", val
 
 
@@ -133,6 +142,19 @@ def scan_diff(diff_text, allow=()):
         yield from line_findings(path, path, no, line)
 
 
+def json_report(findings, suppressed, stale):
+    """Machine-readable results. Fingerprints are left out on purpose: they are
+    unsalted digests of the secret, and CI logs are often widely readable.
+    `suppressed` and `stale` are None when not applicable."""
+    return json.dumps({
+        "findings": [{"path": f.path, "line": f.line, "rule": f.rule,
+                      "redacted": f.redacted} for f in findings],
+        "count": len(findings),
+        "suppressed_by_baseline": suppressed,
+        "stale_baseline_matches": stale,
+    }, indent=2)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Scan for accidentally committed secrets.")
     ap.add_argument("root", nargs="?", default="samples", help="directory to scan")
@@ -144,7 +166,11 @@ def main(argv=None):
     base.add_argument("--baseline", metavar="FILE", help="suppress findings recorded in FILE")
     base.add_argument("--write-baseline", metavar="FILE",
                       help="record all current findings to FILE (tree scan only)")
+    ap.add_argument("--format", choices=("text", "json"), default="text",
+                    help="output format for scan results (errors go to stderr)")
     args = ap.parse_args(argv)
+    if args.write_baseline is not None and args.format == "json":
+        ap.error("--format json applies to scan results, not --write-baseline")
     diff_mode = args.staged or args.since is not None or args.diff is not None
     if args.write_baseline is not None and diff_mode:
         ap.error("--write-baseline needs a full tree scan, not a diff mode")
@@ -176,15 +202,20 @@ def main(argv=None):
         print("error: %s" % exc, file=sys.stderr)
         return 2
 
-    summary = ""
+    summary, suppressed, stale = "", None, None
     if known is not None:
         findings, suppressed, unused = baseline.apply(findings, known)
         summary = ", %d suppressed by baseline" % suppressed
-        if unused and not diff_mode:  # a diff only sees part of the tree
-            summary += ", %d stale baseline match(es): consider rewriting it" % unused
-    for f in findings:
-        print("%s:%d  [%s]  %s" % (f.path, f.line, f.rule, f.redacted))
-    print("%d finding(s)%s" % (len(findings), summary))
+        if not diff_mode:  # a diff only sees part of the tree
+            stale = unused
+        if stale:
+            summary += ", %d stale baseline match(es): consider rewriting it" % stale
+    if args.format == "json":
+        print(json_report(findings, suppressed, stale))
+    else:
+        for f in findings:
+            print("%s:%d  [%s]  %s" % (f.path, f.line, f.rule, f.redacted))
+        print("%d finding(s)%s" % (len(findings), summary))
     return 1 if findings else 0
 
 
