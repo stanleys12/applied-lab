@@ -2,6 +2,7 @@
 import random
 
 import ann
+import pq
 
 
 def make_data(n, queries, dim=16, clusters=40, spread=0.7, seed=1):
@@ -37,6 +38,24 @@ def main(n=4000, n_queries=100, k=10):
     for nprobe in (1, 2, 4, 8, 16):
         r, cost = evaluate(lambda q, k: ivf.search(q, k, nprobe), queries, truth, k)
         print("%-12s %9.3f %14.0f" % ("ivf p=%d" % nprobe, r, cost))
+    bench_pq(base, queries, truth, k)
+
+
+def bench_pq(base, queries, truth, k):
+    # Memory counts float32 vectors (4 bytes per value), the usual storage format,
+    # although Python's own float objects are much larger.
+    raw = 4 * len(base[0])
+    print("\nPQ: every query also scores all %d codes by table lookup" % len(base))
+    print("%-18s %9s %14s %11s %14s" % ("index", "recall@%d" % k, "full dists",
+                                        "code B/vec", "codebook B"))
+    for m in (2, 4, 8):
+        index = pq.PQIndex(base, m=m, ksub=64)
+        book_bytes = 4 * sum(len(c) for book in index.pq.codebooks for c in book)
+        for rerank in (0, 50):
+            r, cost = evaluate(lambda q, k: index.search(q, k, rerank), queries, truth, k)
+            label = "pq m=%d%s" % (m, " rerank=%d" % rerank if rerank else "")
+            print("%-18s %9.3f %14.0f %11d %14d" % (label, r, cost, m, book_bytes))
+    print("raw float32 vectors: %d B/vec (re-ranking must keep these too)" % raw)
 
 
 if __name__ == "__main__":
