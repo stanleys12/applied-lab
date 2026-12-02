@@ -44,6 +44,26 @@ time would not show the speed of real table-lookup kernels, so it isn't reported
 Re-ranking needs the raw vectors kept somewhere. The codebooks are trained on the
 indexed vectors; the queries are held out.
 
+## HNSW
+`hnsw.py` builds a layered proximity graph: each vector gets a random top layer,
+upper layers are sparse "express lanes", and layer 0 holds everyone. A query
+descends greedily, then runs a best-first search with a beam of `ef` candidates.
+Links are chosen with the diversity heuristic and capped at `2m` on layer 0, `m`
+above. Default benchmark (4000 vectors, m=8, ef_construction=60, seed 1), against
+4000 for exact search:
+
+| ef | recall@10 | distance computations/query |
+|---|---|---|
+| 10 | 0.918 | 132 |
+| 20 | 0.984 | 177 |
+| 40 | 0.997 | 245 |
+| 80 | 1.000 (rounded) | 385 |
+
+Caveats: build cost is excluded and is far higher than for IVF; the graph is held
+as Python lists, so its memory is not comparable with the PQ byte figures; the
+data is a low-dimensional (16) Gaussian mixture, which is easy for graph search.
+
 ## Increments
 1. Exact search, k-means++ / Lloyd, IVF index with `nprobe`, recall-vs-cost benchmark, tests (done)
 2. Product quantization: codebooks, byte codes, ADC scan, exact re-ranking, recall/memory table (done)
+3. HNSW: layered graph, diversity-heuristic link pruning, `ef` beam search, tests, benchmark table (done)

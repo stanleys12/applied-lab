@@ -2,6 +2,7 @@
 import random
 
 import ann
+import hnsw
 import pq
 
 
@@ -39,6 +40,16 @@ def main(n=4000, n_queries=100, k=10):
         r, cost = evaluate(lambda q, k: ivf.search(q, k, nprobe), queries, truth, k)
         print("%-12s %9.3f %14.0f" % ("ivf p=%d" % nprobe, r, cost))
     bench_pq(base, queries, truth, k)
+    bench_hnsw(base, queries, truth, k)
+
+
+def bench_hnsw(base, queries, truth, k):
+    index = hnsw.HNSWIndex(base, m=8, ef_construction=60)
+    print("\nHNSW m=8 ef_construction=60 (top layer %d, build cost excluded)" % index.top)
+    print("%-12s %9s %14s" % ("index", "recall@%d" % k, "dists/query"))
+    for ef in (10, 20, 40, 80):
+        r, cost = evaluate(lambda q, k: index.search(q, k, ef), queries, truth, k)
+        print("%-12s %9.3f %14.0f" % ("hnsw ef=%d" % ef, r, cost))
 
 
 def bench_pq(base, queries, truth, k):
