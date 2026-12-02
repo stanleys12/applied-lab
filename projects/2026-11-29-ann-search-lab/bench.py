@@ -41,6 +41,22 @@ def main(n=4000, n_queries=100, k=10):
         print("%-12s %9.3f %14.0f" % ("ivf p=%d" % nprobe, r, cost))
     bench_pq(base, queries, truth, k)
     bench_hnsw(base, queries, truth, k)
+    bench_ivfpq(base, queries, truth, k)
+
+
+def bench_ivfpq(base, queries, truth, k):
+    index = pq.IVFPQIndex(base, nlist=64, m=8, ksub=64)
+    print("\nIVF-PQ nlist=64 m=8 rerank=50: probe fewer cells, scan fewer codes")
+    print("%-12s %9s %14s %14s" % ("index", "recall@%d" % k, "full dists", "codes scanned"))
+    for nprobe in (1, 2, 4, 8):
+        total = scanned = rec = 0
+        for q, t in zip(queries, truth):
+            ids, full, n_codes = index.search(q, k, nprobe, rerank=50)
+            rec += ann.recall(ids, t)
+            total += full
+            scanned += n_codes
+        n = len(queries)
+        print("%-12s %9.3f %14.0f %14.0f" % ("p=%d" % nprobe, rec / n, total / n, scanned / n))
 
 
 def bench_hnsw(base, queries, truth, k):

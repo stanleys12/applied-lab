@@ -74,3 +74,32 @@ class PQIndex:
         if not rerank:
             return ids, 0
         return ann.top_k(query, self.vectors, ids, k), len(ids)
+
+
+class IVFPQIndex:
+    """IVF pruning plus PQ compression: probe `nprobe` cells, ADC-scan only their
+    codes, optionally re-rank a shortlist exactly. This removes the plain PQIndex
+    caveat that every code is scanned. Codes encode the raw vectors (not residuals
+    from the cell centroid), so one shared distance table serves all cells."""
+
+    def __init__(self, vectors, nlist, m, ksub=256, seed=0):
+        self.vectors = vectors
+        self.ivf = ann.IVFIndex(vectors, nlist, seed)
+        self.pq = ProductQuantizer(vectors, m, ksub, seed)
+        self.codes = [self.pq.encode(v) for v in vectors]
+
+    def search(self, query, k, nprobe=1, rerank=0):
+        """Return (ids, full_precision_distance_computations, codes_scanned).
+        Full-precision cost = centroid comparisons + re-ranked vectors."""
+        if rerank < 0:
+            raise ValueError("rerank cannot be negative")
+        cands = self.ivf.candidates(query, nprobe)
+        table = self.pq.distance_table(query)
+        shortlist = max(rerank, k) if rerank else k
+        ids = [i for _, i in heapq.nsmallest(
+            shortlist, ((self.pq.adc(table, self.codes[i]), i) for i in cands))]
+        full = len(self.ivf.centroids)
+        if rerank:
+            full += len(ids)
+            ids = ann.top_k(query, self.vectors, ids, k)
+        return ids, full, len(cands)

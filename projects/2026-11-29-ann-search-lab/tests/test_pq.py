@@ -61,5 +61,34 @@ class PQTest(unittest.TestCase):
             self.index.search(self.queries[0], 10, rerank=-1)
 
 
+class IVFPQTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base, cls.queries = bench.make_data(600, 20)
+        cls.exact = ann.ExactIndex(cls.base)
+        cls.index = pq.IVFPQIndex(cls.base, nlist=16, m=4, ksub=32)
+
+    def test_all_cells_with_full_rerank_is_exact(self):
+        for q in self.queries:
+            ids, full, scanned = self.index.search(q, 10, nprobe=16, rerank=len(self.base))
+            self.assertEqual(ids, self.exact.search(q, 10)[0])
+            self.assertEqual(scanned, len(self.base))
+
+    def test_probing_all_cells_matches_plain_pq_scan(self):
+        flat = pq.PQIndex(self.base, m=4, ksub=32)  # same seed -> same codebooks
+        for q in self.queries:
+            self.assertEqual(self.index.search(q, 10, nprobe=16)[0], flat.search(q, 10)[0])
+
+    def test_fewer_probes_scan_fewer_codes(self):
+        q = self.queries[0]
+        scanned = [self.index.search(q, 10, nprobe=p)[2] for p in (1, 4, 16)]
+        self.assertEqual(scanned, sorted(scanned))
+        self.assertLess(scanned[0], len(self.base))
+
+    def test_cost_is_centroids_plus_reranked(self):
+        _, full, _ = self.index.search(self.queries[0], 10, nprobe=4, rerank=30)
+        self.assertEqual(full, 16 + 30)
+
+
 if __name__ == "__main__":
     unittest.main()

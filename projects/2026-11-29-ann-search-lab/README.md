@@ -44,6 +44,22 @@ time would not show the speed of real table-lookup kernels, so it isn't reported
 Re-ranking needs the raw vectors kept somewhere. The codebooks are trained on the
 indexed vectors; the queries are held out.
 
+## IVF-PQ
+`pq.IVFPQIndex` combines the two: IVF picks `nprobe` cells, and only their codes
+are ADC-scanned, then 50 candidates are re-ranked exactly. This fixes plain PQ
+scanning every code. Default benchmark (nlist=64, m=8, 64 centroids, seed 1):
+
+| nprobe | recall@10 | full-precision dists | codes scanned |
+|---|---|---|---|
+| 1 | 0.777 | 111 | 75 |
+| 2 | 0.936 | 114 | 136 |
+| 4 | 0.980 | 114 | 267 |
+| 8 | 0.995 | 114 | 539 |
+
+Full-precision cost is 64 centroid comparisons plus 50 re-ranks; the code scans
+are cheap table lookups counted separately. Codes encode raw vectors rather than
+residuals from the cell centroid, so recall is limited by plain PQ error.
+
 ## HNSW
 `hnsw.py` builds a layered proximity graph: each vector gets a random top layer,
 upper layers are sparse "express lanes", and layer 0 holds everyone. A query
@@ -67,3 +83,4 @@ data is a low-dimensional (16) Gaussian mixture, which is easy for graph search.
 1. Exact search, k-means++ / Lloyd, IVF index with `nprobe`, recall-vs-cost benchmark, tests (done)
 2. Product quantization: codebooks, byte codes, ADC scan, exact re-ranking, recall/memory table (done)
 3. HNSW: layered graph, diversity-heuristic link pruning, `ef` beam search, tests, benchmark table (done)
+4. IVF-PQ: cell pruning combined with ADC code scans and exact re-ranking (done)
