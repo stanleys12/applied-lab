@@ -1,0 +1,24 @@
+# ledger-lab
+
+A double-entry ledger from scratch, to explore the bookkeeping invariants that
+payment and banking systems rely on. A learning project, not accounting software.
+
+## Vision
+Balanced transactions in integer cents -> a plain-text journal and CLI ->
+income statement and balance sheet -> bank statement reconciliation ->
+hash-chained entries that make edits to history detectable.
+
+## Run (from this folder)
+    python3 ledger.py            # trial balance of a small example
+    python3 -m unittest
+
+## Conventions
+- Debits are positive, credits negative, and every transaction sums to zero.
+  So income, liability and equity accounts normally show negative balances.
+- One unnamed currency with two decimal places. Amounts needing rounding are
+  rejected, not rounded.
+- Account names start with `assets`, `liabilities`, `equity`, `income` or
+  `expenses`, with `:` separating sub-accounts.
+
+## Increments
+1. Core ledger: exact amounts, validated postings, balances, trial balance (done)
