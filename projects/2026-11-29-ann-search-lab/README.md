@@ -11,6 +11,7 @@ comparing recall, search work and memory across them.
 
 ## Run
     python3 bench.py                         # recall@10 vs distance computations
+    python3 compare.py --target 0.95         # cheapest setting of every index
     python3 -m unittest discover -s tests
 
 `bench.py` uses synthetic data: base vectors and held-out queries drawn from the
@@ -79,8 +80,28 @@ Caveats: build cost is excluded and is far higher than for IVF; the graph is hel
 as Python lists, so its memory is not comparable with the PQ byte figures; the
 data is a low-dimensional (16) Gaussian mixture, which is easy for graph search.
 
+## Side by side
+`compare.py` takes the cheapest tried setting of each index that reaches a recall
+target (default benchmark, target 0.95):
+
+| method | setting | recall@10 | full-precision dists | codes scanned | bytes/vector |
+|---|---|---|---|---|---|
+| exact | - | 1.000 | 4000 | 0 | 64.0 |
+| ivf | nprobe=4 | 0.980 | 331 | 0 | 69.0 |
+| pq+rerank | rerank=20 | 0.964 | 20 | 4000 | 73.0 |
+| ivf-pq | nprobe=4 | 0.980 | 114 | 267 | 78.0 |
+| hnsw | ef=20 | 0.984 | 177 | 0 | 119.5 |
+
+Bytes count float32 vectors, 4-byte ids and links, codes, codebooks and
+centroids, not Python object overhead. Every method here keeps the raw vectors,
+so PQ adds memory; it only saves memory if you drop re-ranking and accept lower
+recall. Settings are a coarse grid, so recall overshoots the target by different
+amounts, and they are chosen on the same queries that are reported. Full-precision
+distances and code lookups cost different amounts, so no single winner is named.
+
 ## Increments
 1. Exact search, k-means++ / Lloyd, IVF index with `nprobe`, recall-vs-cost benchmark, tests (done)
 2. Product quantization: codebooks, byte codes, ADC scan, exact re-ranking, recall/memory table (done)
 3. HNSW: layered graph, diversity-heuristic link pruning, `ef` beam search, tests, benchmark table (done)
 4. IVF-PQ: cell pruning combined with ADC code scans and exact re-ranking (done)
+5. Side-by-side comparison at a target recall, with memory per vector (done)

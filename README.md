@@ -31,4 +31,4 @@ Everything runs on `python3` (stdlib) or `node`, no installs.
 | 2026-11-05 | ai-ml | [ngram-lm-lab](projects/2026-11-05-ngram-lm-lab) | done | 5/5 |
 | 2026-11-14 | fintech | [backtest-engine](projects/2026-11-14-backtest-engine) | done | 5/5 |
 | 2026-11-20 | security | [secret-scanner](projects/2026-11-20-secret-scanner) | done | 5/5 |
-| 2026-11-29 | ai-ml | [ann-search-lab](projects/2026-11-29-ann-search-lab) | wip | 4/5 |
+| 2026-11-29 | ai-ml | [ann-search-lab](projects/2026-11-29-ann-search-lab) | done | 5/5 |
