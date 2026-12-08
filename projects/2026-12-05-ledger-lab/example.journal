@@ -1,0 +1,23 @@
+; a month of a small household
+open assets:bank
+open equity:opening
+open income:salary
+open expenses:rent
+open expenses:food
+open liabilities:card
+
+2026-01-01 opening balance
+    assets:bank        1000.00
+    equity:opening
+
+2026-01-05 salary
+    assets:bank        3200.00
+    income:salary
+
+2026-01-06 rent
+    expenses:rent      1450.00
+    assets:bank
+
+2026-01-10 groceries on card   ; inferred credit
+    expenses:food        86.40
+    liabilities:card

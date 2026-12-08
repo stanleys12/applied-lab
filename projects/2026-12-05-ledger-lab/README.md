@@ -10,6 +10,7 @@ hash-chained entries that make edits to history detectable.
 
 ## Run (from this folder)
     python3 ledger.py            # trial balance of a small example
+    python3 journal.py example.journal   # parse a journal file
     python3 -m unittest
 
 ## Conventions
@@ -22,3 +23,4 @@ hash-chained entries that make edits to history detectable.
 
 ## Increments
 1. Core ledger: exact amounts, validated postings, balances, trial balance (done)
+2. Plain-text journal parser (`journal.py`): `open` lines, dated transactions, one inferred amount, `;` comments, line-numbered errors (done)
