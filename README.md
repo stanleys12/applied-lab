@@ -32,4 +32,4 @@ Everything runs on `python3` (stdlib) or `node`, no installs.
 | 2026-11-14 | fintech | [backtest-engine](projects/2026-11-14-backtest-engine) | done | 5/5 |
 | 2026-11-20 | security | [secret-scanner](projects/2026-11-20-secret-scanner) | done | 5/5 |
 | 2026-11-29 | ai-ml | [ann-search-lab](projects/2026-11-29-ann-search-lab) | done | 5/5 |
-| 2026-12-05 | fintech | [ledger-lab](projects/2026-12-05-ledger-lab) | wip | 4/5 |
+| 2026-12-05 | fintech | [ledger-lab](projects/2026-12-05-ledger-lab) | wip | 5/5 |
