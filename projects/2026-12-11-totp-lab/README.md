@@ -12,7 +12,9 @@ that rejects replayed codes and tracks drift -> attempt throttling and lockout
 ## Run (from this folder)
     python3 otp.py                  # generate a new secret
     python3 otp.py BASE32SECRET     # current code for a secret
+    python3 verifier.py             # replay + drift demo
     python3 -m unittest
 
 ## Increments
 1. HOTP/TOTP primitives (`otp.py`): RFC 4226/6238 test vectors, SHA-1/256/512, base32 secrets, constant-time windowed verification (done)
+2. Replay-safe verifier (`verifier.py`): per-user last-accepted-counter rejects reused codes, drift tracking, distinct failure reasons (done)
