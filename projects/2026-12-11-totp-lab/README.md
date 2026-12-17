@@ -15,6 +15,7 @@ that rejects replayed codes and tracks drift -> attempt throttling and lockout
     python3 verifier.py             # replay + drift demo
     python3 throttle.py             # lockout demo
     python3 backup.py               # backup code demo
+    python3 provision.py            # otpauth:// URI build + parse
     python3 -m unittest
 
 ## Increments
@@ -22,3 +23,4 @@ that rejects replayed codes and tracks drift -> attempt throttling and lockout
 2. Replay-safe verifier (`verifier.py`): per-user last-accepted-counter rejects reused codes, drift tracking, distinct failure reasons (done)
 3. Throttling (`throttle.py`): failure window, lockout with exponential backoff, locked users never reach the verifier, success resets (done)
 4. Backup codes (`backup.py`): single-use recovery codes, salted PBKDF2 hashes only, input normalisation, regenerate invalidates old set (done)
+5. Provisioning (`provision.py`): otpauth:// URI builder and strict parser (percent-encoding, algorithm/digits/period validation, issuer mismatch rejected) (done)
