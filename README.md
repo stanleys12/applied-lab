@@ -34,3 +34,4 @@ Everything runs on `python3` (stdlib) or `node`, no installs.
 | 2026-11-29 | ai-ml | [ann-search-lab](projects/2026-11-29-ann-search-lab) | done | 5/5 |
 | 2026-12-05 | fintech | [ledger-lab](projects/2026-12-05-ledger-lab) | done | 5/5 |
 | 2026-12-11 | security | [totp-lab](projects/2026-12-11-totp-lab) | done | 5/5 |
+| 2026-12-20 | ai-ml | [decision-tree-lab](projects/2026-12-20-decision-tree-lab) | wip | 1/5 |

@@ -1,0 +1,111 @@
+"""CART decision-tree classifier from scratch (stdlib only)."""
+from collections import Counter
+
+
+def gini(labels):
+    n = len(labels)
+    if n == 0:
+        return 0.0
+    return 1.0 - sum((c / n) ** 2 for c in Counter(labels).values())
+
+
+def best_split(X, y):
+    """Return (feature, threshold, gain) maximising Gini gain, or None."""
+    n = len(y)
+    parent = gini(y)
+    best = None
+    for f in range(len(X[0])):
+        order = sorted(range(n), key=lambda i: X[i][f])
+        left, right = Counter(), Counter(y)
+        for k in range(n - 1):
+            i = order[k]
+            left[y[i]] += 1
+            right[y[i]] -= 1
+            a, b = X[i][f], X[order[k + 1]][f]
+            if a == b:
+                continue  # cannot split between equal values
+            nl, nr = k + 1, n - k - 1
+            gl = 1.0 - sum((c / nl) ** 2 for c in left.values())
+            gr = 1.0 - sum((c / nr) ** 2 for c in right.values())
+            gain = parent - (nl * gl + nr * gr) / n
+            if best is None or gain > best[2] + 1e-12:
+                best = (f, (a + b) / 2, gain)
+    return best if best and best[2] > 1e-12 else None
+
+
+class Node:
+    def __init__(self, label, counts, feature=None, threshold=None, left=None, right=None):
+        self.label, self.counts = label, counts
+        self.feature, self.threshold, self.left, self.right = feature, threshold, left, right
+
+    @property
+    def is_leaf(self):
+        return self.feature is None
+
+
+def _majority(y):
+    counts = Counter(y)
+    # deterministic tie-break: highest count, then smallest label
+    return min(counts, key=lambda c: (-counts[c], c)), dict(counts)
+
+
+class DecisionTree:
+    def __init__(self):
+        self.root = None
+
+    def fit(self, X, y):
+        if not X or len(X) != len(y):
+            raise ValueError("X and y must be non-empty and equal length")
+        self.root = self._grow(X, y)
+        return self
+
+    def _grow(self, X, y):
+        label, counts = _majority(y)
+        split = best_split(X, y) if len(counts) > 1 else None
+        if split is None:
+            return Node(label, counts)
+        f, t, _ = split
+        li = [i for i in range(len(y)) if X[i][f] <= t]
+        ri = [i for i in range(len(y)) if X[i][f] > t]
+        return Node(label, counts, f, t,
+                    self._grow([X[i] for i in li], [y[i] for i in li]),
+                    self._grow([X[i] for i in ri], [y[i] for i in ri]))
+
+    def predict_one(self, x):
+        node = self.root
+        while not node.is_leaf:
+            node = node.left if x[node.feature] <= node.threshold else node.right
+        return node.label
+
+    def predict(self, X):
+        return [self.predict_one(x) for x in X]
+
+    def render(self, names=None):
+        names = names or [f"x{i}" for i in range(10_000)]
+        out = []
+
+        def walk(n, depth):
+            pad = "  " * depth
+            if n.is_leaf:
+                out.append(f"{pad}-> {n.label} {n.counts}")
+            else:
+                out.append(f"{pad}if {names[n.feature]} <= {n.threshold:.3g}:")
+                walk(n.left, depth + 1)
+                out.append(f"{pad}else:")
+                walk(n.right, depth + 1)
+
+        walk(self.root, 0)
+        return "\n".join(out)
+
+
+# Tiny hand-made iris-like dataset: (petal_len, petal_wid) -> species
+DEMO_X = [[1.4, .2], [1.3, .2], [1.5, .3], [1.6, .2], [4.7, 1.4], [4.5, 1.5],
+          [4.9, 1.5], [4.0, 1.3], [6.0, 2.5], [5.9, 2.1], [5.6, 1.8], [5.1, 2.0],
+          [4.8, 1.8], [5.0, 1.7]]
+DEMO_Y = ["setosa"] * 4 + ["versicolor"] * 4 + ["virginica"] * 4 + ["virginica", "versicolor"]
+
+if __name__ == "__main__":
+    t = DecisionTree().fit(DEMO_X, DEMO_Y)
+    print(t.render(["petal_len", "petal_wid"]))
+    acc = sum(p == y for p, y in zip(t.predict(DEMO_X), DEMO_Y)) / len(DEMO_Y)
+    print(f"train accuracy: {acc:.2f}")
