@@ -14,3 +14,4 @@ feature importance.
 
 ## Increments
 1. CART core (`tree.py`): Gini, exhaustive best-split search, recursive growth, predict, text rendering (done)
+2. Regularisation (`tree.py`): max_depth, min_samples_split, min_samples_leaf pre-pruning, depth(), parameter validation (done)

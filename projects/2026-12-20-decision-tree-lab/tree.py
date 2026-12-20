@@ -9,8 +9,11 @@ def gini(labels):
     return 1.0 - sum((c / n) ** 2 for c in Counter(labels).values())
 
 
-def best_split(X, y):
-    """Return (feature, threshold, gain) maximising Gini gain, or None."""
+def best_split(X, y, min_samples_leaf=1):
+    """Return (feature, threshold, gain) maximising Gini gain, or None.
+
+    Splits that would leave fewer than min_samples_leaf rows on a side are skipped.
+    """
     n = len(y)
     parent = gini(y)
     best = None
@@ -25,6 +28,8 @@ def best_split(X, y):
             if a == b:
                 continue  # cannot split between equal values
             nl, nr = k + 1, n - k - 1
+            if nl < min_samples_leaf or nr < min_samples_leaf:
+                continue
             gl = 1.0 - sum((c / nl) ** 2 for c in left.values())
             gr = 1.0 - sum((c / nr) ** 2 for c in right.values())
             gain = parent - (nl * gl + nr * gr) / n
@@ -50,26 +55,40 @@ def _majority(y):
 
 
 class DecisionTree:
-    def __init__(self):
+    def __init__(self, max_depth=None, min_samples_split=2, min_samples_leaf=1):
+        if max_depth is not None and max_depth < 0:
+            raise ValueError("max_depth must be >= 0")
+        if min_samples_split < 2 or min_samples_leaf < 1:
+            raise ValueError("min_samples_split >= 2 and min_samples_leaf >= 1 required")
+        self.max_depth = max_depth
+        self.min_samples_split = min_samples_split
+        self.min_samples_leaf = min_samples_leaf
         self.root = None
 
     def fit(self, X, y):
         if not X or len(X) != len(y):
             raise ValueError("X and y must be non-empty and equal length")
-        self.root = self._grow(X, y)
+        self.root = self._grow(X, y, 0)
         return self
 
-    def _grow(self, X, y):
+    def depth(self):
+        def d(n):
+            return 0 if n.is_leaf else 1 + max(d(n.left), d(n.right))
+        return d(self.root)
+
+    def _grow(self, X, y, depth):
         label, counts = _majority(y)
-        split = best_split(X, y) if len(counts) > 1 else None
+        can_split = (len(counts) > 1 and len(y) >= self.min_samples_split
+                     and (self.max_depth is None or depth < self.max_depth))
+        split = best_split(X, y, self.min_samples_leaf) if can_split else None
         if split is None:
             return Node(label, counts)
         f, t, _ = split
         li = [i for i in range(len(y)) if X[i][f] <= t]
         ri = [i for i in range(len(y)) if X[i][f] > t]
         return Node(label, counts, f, t,
-                    self._grow([X[i] for i in li], [y[i] for i in li]),
-                    self._grow([X[i] for i in ri], [y[i] for i in ri]))
+                    self._grow([X[i] for i in li], [y[i] for i in li], depth + 1),
+                    self._grow([X[i] for i in ri], [y[i] for i in ri], depth + 1))
 
     def predict_one(self, x):
         node = self.root
@@ -105,7 +124,8 @@ DEMO_X = [[1.4, .2], [1.3, .2], [1.5, .3], [1.6, .2], [4.7, 1.4], [4.5, 1.5],
 DEMO_Y = ["setosa"] * 4 + ["versicolor"] * 4 + ["virginica"] * 4 + ["virginica", "versicolor"]
 
 if __name__ == "__main__":
-    t = DecisionTree().fit(DEMO_X, DEMO_Y)
-    print(t.render(["petal_len", "petal_wid"]))
-    acc = sum(p == y for p, y in zip(t.predict(DEMO_X), DEMO_Y)) / len(DEMO_Y)
-    print(f"train accuracy: {acc:.2f}")
+    for kw in ({}, {"max_depth": 1}, {"min_samples_leaf": 5}):
+        t = DecisionTree(**kw).fit(DEMO_X, DEMO_Y)
+        acc = sum(p == y for p, y in zip(t.predict(DEMO_X), DEMO_Y)) / len(DEMO_Y)
+        print(f"== {kw or 'defaults'}  depth={t.depth()}  train acc={acc:.2f}")
+        print(t.render(["petal_len", "petal_wid"]))

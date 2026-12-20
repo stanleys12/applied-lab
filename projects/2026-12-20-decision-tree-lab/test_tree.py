@@ -31,6 +31,24 @@ class TreeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             DecisionTree().fit([], [])
 
+    def test_max_depth(self):
+        self.assertTrue(DecisionTree(max_depth=0).fit(DEMO_X, DEMO_Y).root.is_leaf)
+        self.assertEqual(DecisionTree(max_depth=1).fit(DEMO_X, DEMO_Y).depth(), 1)
+        self.assertEqual(DecisionTree().fit(DEMO_X, DEMO_Y).depth(), 2)
+
+    def test_min_samples_leaf_respected(self):
+        t = DecisionTree(min_samples_leaf=5).fit(DEMO_X, DEMO_Y)
+
+        def leaves(n):
+            return [n] if n.is_leaf else leaves(n.left) + leaves(n.right)
+        self.assertTrue(all(sum(l.counts.values()) >= 5 for l in leaves(t.root)))
+
+    def test_min_samples_split_and_validation(self):
+        self.assertTrue(DecisionTree(min_samples_split=100).fit(DEMO_X, DEMO_Y).root.is_leaf)
+        for bad in ({"max_depth": -1}, {"min_samples_split": 1}, {"min_samples_leaf": 0}):
+            with self.assertRaises(ValueError):
+                DecisionTree(**bad)
+
 
 if __name__ == "__main__":
     unittest.main()
