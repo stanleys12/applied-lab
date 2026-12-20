@@ -10,8 +10,10 @@ feature importance.
 
 ## Run (from this folder)
     python3 tree.py
+    python3 evaluate.py             # depth sweep + confusion matrix
     python3 -m unittest
 
 ## Increments
 1. CART core (`tree.py`): Gini, exhaustive best-split search, recursive growth, predict, text rendering (done)
 2. Regularisation (`tree.py`): max_depth, min_samples_split, min_samples_leaf pre-pruning, depth(), parameter validation (done)
+3. Evaluation (`evaluate.py`): seeded train/test split, accuracy, confusion matrix, depth sweep on noisy blobs showing train 1.0 vs test ~0.69 overfitting (done)
