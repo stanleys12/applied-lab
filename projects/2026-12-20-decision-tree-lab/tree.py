@@ -1,4 +1,6 @@
 """CART decision-tree classifier from scratch (stdlib only)."""
+import math
+import random
 from collections import Counter
 
 
@@ -9,15 +11,16 @@ def gini(labels):
     return 1.0 - sum((c / n) ** 2 for c in Counter(labels).values())
 
 
-def best_split(X, y, min_samples_leaf=1):
+def best_split(X, y, min_samples_leaf=1, features=None):
     """Return (feature, threshold, gain) maximising Gini gain, or None.
 
     Splits that would leave fewer than min_samples_leaf rows on a side are skipped.
+    Only the column indices in `features` are searched (default: all).
     """
     n = len(y)
     parent = gini(y)
     best = None
-    for f in range(len(X[0])):
+    for f in range(len(X[0])) if features is None else features:
         order = sorted(range(n), key=lambda i: X[i][f])
         left, right = Counter(), Counter(y)
         for k in range(n - 1):
@@ -55,7 +58,11 @@ def _majority(y):
 
 
 class DecisionTree:
-    def __init__(self, max_depth=None, min_samples_split=2, min_samples_leaf=1):
+    def __init__(self, max_depth=None, min_samples_split=2, min_samples_leaf=1,
+                 max_features=None, seed=0):
+        if max_features not in (None, "sqrt") and (
+                not isinstance(max_features, int) or max_features < 1):
+            raise ValueError('max_features must be None, "sqrt" or an int >= 1')
         if max_depth is not None and max_depth < 0:
             raise ValueError("max_depth must be >= 0")
         if min_samples_split < 2 or min_samples_leaf < 1:
@@ -63,11 +70,16 @@ class DecisionTree:
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
         self.min_samples_leaf = min_samples_leaf
+        self.max_features = max_features
+        self.seed = seed
         self.root = None
 
     def fit(self, X, y):
         if not X or len(X) != len(y):
             raise ValueError("X and y must be non-empty and equal length")
+        if isinstance(self.max_features, int) and self.max_features > len(X[0]):
+            raise ValueError("max_features exceeds the number of columns")
+        self._rng = random.Random(self.seed)
         self.root = self._grow(X, y, 0)
         return self
 
@@ -80,7 +92,7 @@ class DecisionTree:
         label, counts = _majority(y)
         can_split = (len(counts) > 1 and len(y) >= self.min_samples_split
                      and (self.max_depth is None or depth < self.max_depth))
-        split = best_split(X, y, self.min_samples_leaf) if can_split else None
+        split = self._choose_split(X, y) if can_split else None
         if split is None:
             return Node(label, counts)
         f, t, _ = split
@@ -89,6 +101,16 @@ class DecisionTree:
         return Node(label, counts, f, t,
                     self._grow([X[i] for i in li], [y[i] for i in li], depth + 1),
                     self._grow([X[i] for i in ri], [y[i] for i in ri], depth + 1))
+
+    def _choose_split(self, X, y):
+        if self.max_features is None:
+            return best_split(X, y, self.min_samples_leaf)
+        order = list(range(len(X[0])))
+        self._rng.shuffle(order)
+        k = max(1, math.isqrt(len(order))) if self.max_features == "sqrt" else self.max_features
+        # if the sampled columns offer no split, fall back to the others
+        return (best_split(X, y, self.min_samples_leaf, order[:k])
+                or best_split(X, y, self.min_samples_leaf, order[k:]))
 
     def predict_one(self, x):
         node = self.root
