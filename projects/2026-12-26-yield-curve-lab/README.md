@@ -7,7 +7,7 @@ curve moves. Educational; not investment advice.
 ## Roadmap
 
 1. [x] Bond price, yield to maturity, duration, convexity, DV01
-2. [ ] Bootstrap a zero curve from par rates
+2. [x] Bootstrap a zero curve from par rates
 3. [ ] Curve shocks and key-rate durations
 4. [ ] Nelson-Siegel curve fitting
 5. [ ] Portfolio immunization (duration matching)
@@ -17,7 +17,23 @@ curve moves. Educational; not investment advice.
 ```sh
 python3 bond.py --coupon 0.045 --years 10 --yield 0.05
 python3 bond.py --coupon 0.045 --years 10 --price 98.5
+python3 curve.py                                  # sample curve (illustrative)
+python3 curve.py --par 1:0.04,2:0.042,5:0.045     # your own maturity:par quotes
 python3 -m unittest -v
 ```
+
+Price a bond off the bootstrapped curve:
+
+```python
+from bond import Bond
+from curve import bootstrap
+
+curve = bootstrap([(1, 0.04), (2, 0.042), (5, 0.045)])
+price = curve.price(Bond(coupon=0.06, years=3))
+print(price, curve.zero_rate(3), curve.forward_rate(2, 3))
+```
+
+Discount factors are interpolated log-linearly between quoted maturities (a
+constant forward rate in each gap), and the curve does not extrapolate.
 
 Bonds are valued on a coupon date (no accrued interest or day-count conventions).
