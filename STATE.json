@@ -1,15 +1,10 @@
 {
-  "active": {
-    "dir": "projects/2026-12-26-yield-curve-lab",
-    "theme": "fintech",
-    "increments_done": 4,
-    "increments_target": 5
-  },
+  "active": null,
   "theme_rotation": [
     "security",
     "ai-ml",
     "fintech"
   ],
   "next_theme_index": 0,
-  "completed_count": 17
+  "completed_count": 18
 }

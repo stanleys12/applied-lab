@@ -10,7 +10,7 @@ curve moves. Educational; not investment advice.
 2. [x] Bootstrap a zero curve from par rates
 3. [x] Curve shocks and key-rate durations
 4. [x] Nelson-Siegel curve fitting
-5. [ ] Portfolio immunization (duration matching)
+5. [x] Portfolio immunization (duration matching)
 
 ## Run
 
@@ -21,6 +21,7 @@ python3 curve.py                                  # sample curve (illustrative)
 python3 curve.py --par 1:0.04,2:0.042,5:0.045     # your own maturity:par quotes
 python3 shocks.py --coupon 0.045 --years 10       # scenarios and key-rate durations
 python3 nelson_siegel.py                          # fit level/slope/curvature/tau
+python3 immunize.py --amount 1000000 --due 7      # duration-match a liability
 python3 -m unittest -v
 ```
 
