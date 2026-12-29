@@ -8,7 +8,7 @@ curve moves. Educational; not investment advice.
 
 1. [x] Bond price, yield to maturity, duration, convexity, DV01
 2. [x] Bootstrap a zero curve from par rates
-3. [ ] Curve shocks and key-rate durations
+3. [x] Curve shocks and key-rate durations
 4. [ ] Nelson-Siegel curve fitting
 5. [ ] Portfolio immunization (duration matching)
 
@@ -19,6 +19,7 @@ python3 bond.py --coupon 0.045 --years 10 --yield 0.05
 python3 bond.py --coupon 0.045 --years 10 --price 98.5
 python3 curve.py                                  # sample curve (illustrative)
 python3 curve.py --par 1:0.04,2:0.042,5:0.045     # your own maturity:par quotes
+python3 shocks.py --coupon 0.045 --years 10       # scenarios and key-rate durations
 python3 -m unittest -v
 ```
 
@@ -37,3 +38,6 @@ Discount factors are interpolated log-linearly between quoted maturities (a
 constant forward rate in each gap), and the curve does not extrapolate.
 
 Bonds are valued on a coupon date (no accrued interest or day-count conventions).
+
+Shocks move continuously compounded zero rates. Key-rate bumps are tent shaped and
+add up to a parallel shift, so key-rate durations sum to effective duration.
